@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-serif-display: var(--font-cinzel-decorative), Georgia, serif;
+  --font-serif: var(--font-cinzel), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: #05050b;
+  overflow: hidden;
+}
+
+/* Keyframe animations */
+@keyframes logoBreathe {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 26px rgba(231, 194, 117, 0.28)) drop-shadow(0 0 38px rgba(225, 29, 56, 0.26));
+  }
+  50% {
+    transform: translateY(-6px) scale(1.012);
+    filter: drop-shadow(0 0 38px rgba(255, 214, 112, 0.42)) drop-shadow(0 0 54px rgba(225, 29, 56, 0.42));
+  }
+}
+
+@keyframes owlGlide {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(12px, -12px, 0) rotate(2deg);
+  }
+}
+
+@keyframes snitchFlutter {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+  }
+  25% {
+    transform: translate3d(10px, -10px, 0) rotate(4deg);
+  }
+  50% {
+    transform: translate3d(18px, -3px, 0) rotate(-3deg);
+  }
+  75% {
+    transform: translate3d(6px, 8px, 0) rotate(6deg);
+  }
+}
+
+@keyframes spiderHover {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(8deg);
+  }
+  50% {
+    transform: translate3d(-10px, 12px, 0) rotate(13deg);
+  }
+}
+
+@keyframes emblemPulse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(-4deg);
+    filter: drop-shadow(0 0 18px rgba(225, 29, 56, 0.45)) drop-shadow(0 0 28px rgba(56, 189, 248, 0.35));
+  }
+  50% {
+    transform: translate3d(-6px, -8px, 0) scale(1.05) rotate(2deg);
+    filter: drop-shadow(0 0 28px rgba(255, 45, 85, 0.65)) drop-shadow(0 0 42px rgba(56, 189, 248, 0.55));
+  }
+}
+
+@keyframes spinSparkle {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.16) rotate(18deg);
+    opacity: 1;
+  }
+}
+
+.anim-logo {
+  animation: logoBreathe 5.4s ease-in-out infinite;
+}
+
+.anim-owl {
+  animation: owlGlide 8.2s ease-in-out infinite;
+}
+
+.anim-snitch {
+  animation: snitchFlutter 6.8s ease-in-out infinite;
+}
+
+.anim-spider {
+  animation: spiderHover 7.4s ease-in-out infinite;
+}
+
+.anim-emblem {
+  animation: emblemPulse 5.8s ease-in-out infinite;
+}
+
+@keyframes tapPop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.26) rotate(-8deg);
+  }
+  70% {
+    transform: scale(0.95) rotate(5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes hintPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.anim-pop {
+  animation: tapPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anim-hint {
+  animation: hintPulse 2.8s ease-in-out infinite;
+}
+
+.anim-sparkle {
+  animation: spinSparkle 3.8s ease-in-out infinite;
+}
+
+/* Global motion pause toggle */
+.motion-paused .anim-logo,
+.motion-paused .anim-owl,
+.motion-paused .anim-snitch,
+.motion-paused .anim-spider,
+.motion-paused .anim-emblem,
+.motion-paused .anim-sparkle {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-logo,
+  .anim-owl,
+  .anim-snitch,
+  .anim-spider,
+  .anim-emblem,
+  .anim-sparkle {
+    animation: none !important;
+  }
+}
