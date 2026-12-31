@@ -4,38 +4,32 @@ import { useEffect, useRef } from "react";
 
 interface MultiverseCanvasProps {
   paused: boolean;
-  realm: "wizarding" | "fusion" | "spiderverse";
-  burstRef?: React.MutableRefObject<
-    ((x: number, y: number, mode?: "gold" | "crimson" | "cyan" | "mixed") => void) | null
-  >;
+  exclusionRef?: React.RefObject<HTMLElement | null>;
+  headerExclusionRef?: React.RefObject<HTMLElement | null>;
 }
 
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
+interface TwinkleStar {
+  nx: number;
+  ny: number;
   size: number;
-  alpha: number;
-  life: number;
-  maxLife: number;
-  kind: "gold" | "crimson" | "cyan" | "seam";
-  twinkle: number;
-  gravity?: number;
+  baseAlpha: number;
+  phase: number;
+  speed: number;
+  tint: "white" | "blue" | "violet" | "rose" | "crimson";
+  fourPoint: boolean;
 }
 
-export function MultiverseCanvas({ paused, realm, burstRef }: MultiverseCanvasProps) {
+export function MultiverseCanvas({
+  paused,
+  exclusionRef,
+  headerExclusionRef,
+}: MultiverseCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
-  const realmRef = useRef(realm);
 
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
-
-  useEffect(() => {
-    realmRef.current = realm;
-  }, [realm]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -46,9 +40,103 @@ export function MultiverseCanvas({ paused, realm, burstRef }: MultiverseCanvasPr
     let rafId = 0;
     let width = 0;
     let height = 0;
-    const particles: Particle[] = [];
-    const trail: Particle[] = [];
-    const bursts: Particle[] = [];
+    let time = 0;
+    let excl = { left: 0, right: 0, top: 0, bottom: 0, valid: false };
+    let headerExcl = { left: 0, right: 0, top: 0, bottom: 0, valid: false };
+    const stars: TwinkleStar[] = [];
+
+    const readBox = (ref?: React.RefObject<HTMLElement | null>) => {
+      const el = ref?.current;
+      if (!el || !canvas) {
+        return { left: 0, right: 0, top: 0, bottom: 0, valid: false };
+      }
+      const cRect = canvas.getBoundingClientRect();
+      const eRect = el.getBoundingClientRect();
+      return {
+        left: eRect.left - cRect.left,
+        right: eRect.right - cRect.left,
+        top: eRect.top - cRect.top,
+        bottom: eRect.bottom - cRect.top,
+        valid: eRect.width > 0 && eRect.height > 0,
+      };
+    };
+
+    const measureExclusion = () => {
+      excl = readBox(exclusionRef);
+      headerExcl = readBox(headerExclusionRef);
+    };
+
+    const createStar = (zone: "left" | "center" | "right", isMobile: boolean): TwinkleStar => {
+      // Top section only (upper starry sky: 2% to 33% of page height), spanning all horizontal positions
+      const ny = isMobile ? 0.02 + Math.random() * 0.24 : 0.02 + Math.random() * 0.31;
+      const nx =
+        zone === "left"
+          ? 0.02 + Math.random() * 0.36
+          : zone === "center"
+            ? 0.36 + Math.random() * 0.28
+            : 0.62 + Math.random() * 0.36;
+
+      const roll = Math.random();
+      let tint: TwinkleStar["tint"];
+      if (zone === "left") {
+        tint = roll < 0.45 ? "white" : roll < 0.72 ? "violet" : "blue";
+      } else if (zone === "center") {
+        tint = roll < 0.55 ? "white" : roll < 0.78 ? "violet" : "rose";
+      } else {
+        tint = roll < 0.42 ? "rose" : roll < 0.78 ? "crimson" : "white";
+      }
+
+      const fourPoint = isMobile
+        ? Math.random() < 0.22
+        : zone === "left"
+          ? Math.random() < 0.42
+          : Math.random() < 0.32;
+      const sizeScale = isMobile ? 0.62 : 1;
+      return {
+        nx,
+        ny,
+        size:
+          (fourPoint
+            ? 1.9 + Math.random() * 2.2
+            : 0.95 + Math.random() * 1.45) * sizeScale,
+        baseAlpha: isMobile
+          ? fourPoint
+            ? 0.52 + Math.random() * 0.28
+            : 0.38 + Math.random() * 0.34
+          : fourPoint
+            ? 0.72 + Math.random() * 0.28
+            : 0.52 + Math.random() * 0.42,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.004 + Math.random() * 0.008,
+        tint,
+        fourPoint,
+      };
+    };
+
+    let currentTier: "mobile" | "tablet" | "desktop" | null = null;
+
+    const populateStars = () => {
+      const nextTier: "mobile" | "tablet" | "desktop" =
+        width < 640 ? "mobile" : width < 768 ? "tablet" : "desktop";
+      if (nextTier === currentTier) return;
+      currentTier = nextTier;
+      stars.length = 0;
+
+      const isMobileViewport = nextTier === "mobile";
+      const leftCount = isMobileViewport ? 9 : nextTier === "tablet" ? 24 : 52;
+      const centerCount = isMobileViewport ? 4 : nextTier === "tablet" ? 14 : 34;
+      const rightCount = isMobileViewport ? 9 : nextTier === "tablet" ? 22 : 48;
+
+      for (let i = 0; i < leftCount; i++) {
+        stars.push(createStar("left", isMobileViewport));
+      }
+      for (let i = 0; i < centerCount; i++) {
+        stars.push(createStar("center", isMobileViewport));
+      }
+      for (let i = 0; i < rightCount; i++) {
+        stars.push(createStar("right", isMobileViewport));
+      }
+    };
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -57,156 +145,19 @@ export function MultiverseCanvas({ paused, realm, burstRef }: MultiverseCanvasPr
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      measureExclusion();
+      populateStars();
     };
-
-    const spawnAmbient = (initial = false): Particle => {
-      const r = realmRef.current;
-      const roll = Math.random();
-      let kind: Particle["kind"] = "gold";
-      let x = Math.random() * width;
-
-      if (r === "wizarding") {
-        kind = roll < 0.9 ? "gold" : "seam";
-      } else if (r === "spiderverse") {
-        kind = roll < 0.65 ? "crimson" : "cyan";
-      } else {
-        if (roll < 0.42) {
-          kind = "gold";
-          x = Math.random() * (width * 0.52);
-        } else if (roll < 0.58) {
-          kind = "seam";
-          x = width * 0.5 + (Math.random() - 0.5) * (width * 0.16);
-        } else if (roll < 0.86) {
-          kind = "crimson";
-          x = width * 0.48 + Math.random() * (width * 0.52);
-        } else {
-          kind = "cyan";
-          x = width * 0.52 + Math.random() * (width * 0.48);
-        }
-      }
-
-      const maxLife = 180 + Math.random() * 260;
-      return {
-        x,
-        y: initial ? Math.random() * height : height + 10,
-        vx: (Math.random() - 0.5) * (kind === "seam" ? 0.55 : 0.35),
-        vy: -(0.22 + Math.random() * (kind === "seam" ? 0.72 : 0.45)),
-        size: kind === "seam" ? 1.2 + Math.random() * 2.1 : 1 + Math.random() * 2.4,
-        alpha: 0.35 + Math.random() * 0.58,
-        life: initial ? Math.random() * maxLife : 0,
-        maxLife,
-        kind,
-        twinkle: Math.random() * Math.PI * 2,
-      };
-    };
-
-    const spawnBurst = (
-      bx: number,
-      by: number,
-      mode?: "gold" | "crimson" | "cyan" | "mixed"
-    ) => {
-      const count = width < 640 ? 28 : 22;
-      const pickKind = (): Particle["kind"] => {
-        if (mode === "gold") return Math.random() < 0.82 ? "gold" : "seam";
-        if (mode === "crimson") return Math.random() < 0.75 ? "crimson" : "cyan";
-        if (mode === "cyan") return Math.random() < 0.65 ? "cyan" : "crimson";
-        if (bx < width * 0.42) return Math.random() < 0.8 ? "gold" : "seam";
-        if (bx > width * 0.58) return Math.random() < 0.65 ? "crimson" : "cyan";
-        const r = Math.random();
-        return r < 0.35 ? "gold" : r < 0.7 ? "crimson" : "cyan";
-      };
-
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-        const speed = 1.6 + Math.random() * 4.4;
-        bursts.push({
-          x: bx,
-          y: by,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.6,
-          size: 1.8 + Math.random() * 3.1,
-          alpha: 0.95,
-          life: 0,
-          maxLife: 34 + Math.random() * 28,
-          kind: pickKind(),
-          twinkle: Math.random() * Math.PI * 2,
-          gravity: 0.055,
-        });
-      }
-      // Keep buffer bounded
-      if (bursts.length > 220) {
-        bursts.splice(0, bursts.length - 220);
-      }
-    };
-
-    if (burstRef) {
-      burstRef.current = spawnBurst;
-    }
 
     resize();
     window.addEventListener("resize", resize);
 
-    const AMBIENT_COUNT = width < 768 ? 50 : 95;
-    for (let i = 0; i < AMBIENT_COUNT; i++) {
-      particles.push(spawnAmbient(true));
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => measureExclusion());
+      if (exclusionRef?.current) ro.observe(exclusionRef.current);
+      if (headerExclusionRef?.current) ro.observe(headerExclusionRef.current);
     }
-
-    const handlePointerMove = (e: PointerEvent) => {
-      if (pausedRef.current) return;
-      const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
-      if (px < 0 || py < 0 || px > rect.width || py > rect.height) return;
-
-      const r = realmRef.current;
-      let kind: Particle["kind"];
-      if (r === "wizarding") {
-        kind = "gold";
-      } else if (r === "spiderverse") {
-        kind = Math.random() < 0.7 ? "crimson" : "cyan";
-      } else {
-        const distCenter = Math.abs(px - rect.width / 2);
-        if (distCenter < rect.width * 0.08) {
-          kind = "seam";
-        } else if (px < rect.width / 2) {
-          kind = "gold";
-        } else {
-          kind = Math.random() < 0.72 ? "crimson" : "cyan";
-        }
-      }
-
-      if (trail.length < 70) {
-        for (let k = 0; k < 2; k++) {
-          trail.push({
-            x: px + (Math.random() - 0.5) * 10,
-            y: py + (Math.random() - 0.5) * 10,
-            vx: (Math.random() - 0.5) * 1.4,
-            vy: (Math.random() - 0.5) * 1.4 - 0.4,
-            size: 1.4 + Math.random() * 2.2,
-            alpha: 0.9,
-            life: 0,
-            maxLife: 26 + Math.random() * 22,
-            kind,
-            twinkle: Math.random() * Math.PI * 2,
-          });
-        }
-      }
-    };
-
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-
-    const colorFor = (kind: Particle["kind"], alpha: number) => {
-      switch (kind) {
-        case "gold":
-          return `rgba(247, 211, 122, ${alpha})`;
-        case "crimson":
-          return `rgba(255, 58, 88, ${alpha})`;
-        case "cyan":
-          return `rgba(74, 200, 255, ${alpha})`;
-        case "seam":
-          return `rgba(255, 242, 214, ${alpha})`;
-      }
-    };
 
     const drawFourPointStar = (x: number, y: number, r: number, color: string) => {
       ctx.save();
@@ -225,37 +176,52 @@ export function MultiverseCanvas({ paused, realm, burstRef }: MultiverseCanvasPr
       ctx.restore();
     };
 
-    const drawDiamond = (x: number, y: number, r: number, color: string) => {
-      ctx.save();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(x, y - r * 1.35);
-      ctx.lineTo(x + r * 0.95, y);
-      ctx.lineTo(x, y + r * 1.35);
-      ctx.lineTo(x - r * 0.95, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+    const starColorFor = (tint: TwinkleStar["tint"], alpha: number) => {
+      switch (tint) {
+        case "white":
+          return `rgba(244, 248, 255, ${alpha})`;
+        case "blue":
+          return `rgba(186, 220, 255, ${alpha})`;
+        case "violet":
+          return `rgba(198, 142, 255, ${alpha})`;
+        case "rose":
+          return `rgba(252, 165, 165, ${alpha})`;
+        case "crimson":
+          return `rgba(220, 38, 38, ${alpha})`;
+      }
     };
 
-    const drawParticle = (p: Particle) => {
-      const progress = p.life / p.maxLife;
-      const fade = Math.sin(Math.min(1, progress) * Math.PI);
-      const pulse = 0.72 + 0.28 * Math.sin(p.twinkle + p.life * 0.08);
-      const a = Math.max(0, Math.min(1, p.alpha * fade * pulse));
-      const col = colorFor(p.kind, a);
+    const drawTwinkleStar = (s: TwinkleStar) => {
+      const sx = s.nx * width;
+      const sy = s.ny * height;
+      if (
+        (excl.valid &&
+          sx >= excl.left - 12 &&
+          sx <= excl.right + 12 &&
+          sy >= excl.top - 12 &&
+          sy <= excl.bottom + 12) ||
+        (headerExcl.valid &&
+          sx >= headerExcl.left - 14 &&
+          sx <= headerExcl.right + 14 &&
+          sy >= headerExcl.top - 10 &&
+          sy <= headerExcl.bottom + 10)
+      ) {
+        return;
+      }
+      const wave = 0.5 + 0.5 * Math.sin(s.phase + time * s.speed);
+      const glint = Math.pow(wave, 1.8);
+      const a = Math.max(0, Math.min(1, s.baseAlpha * (0.08 + 0.92 * glint)));
+      const col = starColorFor(s.tint, a);
 
-      ctx.shadowBlur = p.kind === "seam" ? 16 : 11;
-      ctx.shadowColor = colorFor(p.kind, Math.min(1, a * 1.1));
+      ctx.shadowBlur = s.fourPoint ? 9 + 14 * glint : 5 + 7 * glint;
+      ctx.shadowColor = starColorFor(s.tint, Math.min(1, a * 1.25));
 
-      if (p.kind === "gold" && p.size > 2.2) {
-        drawFourPointStar(p.x, p.y, p.size, col);
-      } else if ((p.kind === "cyan" || p.kind === "crimson") && p.gravity && p.size > 2.3) {
-        drawDiamond(p.x, p.y, p.size, col);
+      if (s.fourPoint) {
+        drawFourPointStar(sx, sy, s.size * (0.72 + 0.55 * glint), col);
       } else {
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.arc(sx, sy, s.size * (0.8 + 0.32 * glint), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.shadowBlur = 0;
@@ -264,65 +230,12 @@ export function MultiverseCanvas({ paused, realm, burstRef }: MultiverseCanvasPr
     const tick = () => {
       ctx.clearRect(0, 0, width, height);
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        if (!pausedRef.current) {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.life += 1;
-          if (p.life >= p.maxLife || p.y < -16) {
-            particles[i] = spawnAmbient(false);
-            continue;
-          }
-        }
-        drawParticle(p);
+      if (!pausedRef.current) {
+        time += 1;
       }
 
-      for (let i = trail.length - 1; i >= 0; i--) {
-        const t = trail[i];
-        if (!pausedRef.current) {
-          t.x += t.vx;
-          t.y += t.vy;
-          t.life += 1;
-        }
-        if (t.life >= t.maxLife) {
-          trail.splice(i, 1);
-          continue;
-        }
-        drawParticle(t);
-      }
-
-      for (let i = bursts.length - 1; i >= 0; i--) {
-        const b = bursts[i];
-        if (!pausedRef.current) {
-          b.x += b.vx;
-          b.y += b.vy;
-          b.vx *= 0.96;
-          b.vy = b.vy * 0.96 + (b.gravity ?? 0);
-          b.life += 1;
-        }
-        if (b.life >= b.maxLife) {
-          bursts.splice(i, 1);
-          continue;
-        }
-        drawParticle(b);
-      }
-
-      if (trail.length > 2) {
-        ctx.lineWidth = 0.7;
-        for (let i = trail.length - 1; i > 0; i--) {
-          const a = trail[i];
-          const b = trail[i - 1];
-          const dist = Math.hypot(a.x - b.x, a.y - b.y);
-          if (dist < 42) {
-            const fade = (1 - a.life / a.maxLife) * 0.35;
-            ctx.strokeStyle = colorFor(a.kind, fade);
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
-          }
-        }
+      for (let i = 0; i < stars.length; i++) {
+        drawTwinkleStar(stars[i]);
       }
 
       rafId = requestAnimationFrame(tick);
@@ -332,11 +245,10 @@ export function MultiverseCanvas({ paused, realm, burstRef }: MultiverseCanvasPr
 
     return () => {
       cancelAnimationFrame(rafId);
+      ro?.disconnect();
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", handlePointerMove);
-      if (burstRef) burstRef.current = null;
     };
-  }, [burstRef]);
+  }, [exclusionRef, headerExclusionRef]);
 
   return (
     <canvas
