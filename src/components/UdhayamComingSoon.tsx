@@ -117,7 +117,7 @@ export function UdhayamComingSoon() {
         }}
       >
         <Image
-          src="/images/split-backdrop.webp"
+          src="/images/split-backdrop-v2.webp"
           alt=""
           fill
           preload
