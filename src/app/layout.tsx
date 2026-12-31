@@ -18,9 +18,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "UDHAYAM — Coming Soon",
+  title: "UDHAYAM — Coming On Feb 2K27",
   description:
-    "KIT - Kalaignarkarunanidhi Institute of Technology, Coimbatore presents UDHAYAM. Coming soon.",
+    "KIT - Kalaignarkarunanidhi Institute of Technology, Coimbatore presents UDHAYAM. Coming on 26 & 27 Feb 2027.",
 };
 
 export default function RootLayout({

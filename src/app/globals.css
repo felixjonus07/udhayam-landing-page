@@ -20,11 +20,9 @@ body {
 @keyframes logoBreathe {
   0%, 100% {
     transform: translateY(0) scale(1);
-    filter: drop-shadow(0 0 26px rgba(231, 194, 117, 0.28)) drop-shadow(0 0 38px rgba(225, 29, 56, 0.26));
   }
   50% {
     transform: translateY(-6px) scale(1.012);
-    filter: drop-shadow(0 0 38px rgba(255, 214, 112, 0.42)) drop-shadow(0 0 54px rgba(225, 29, 56, 0.42));
   }
 }
 
@@ -137,6 +135,128 @@ body {
 
 .anim-sparkle {
   animation: spinSparkle 3.8s ease-in-out infinite;
+}
+
+@keyframes modalBackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes modalBackdropOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes animeCardIn {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) scale(0.32) rotate(-6deg) skewX(-8deg) translate3d(0, 40px, 0);
+    filter: brightness(2.1) saturate(1.4);
+  }
+  52% {
+    opacity: 1;
+    transform: perspective(1000px) scale(1.06) rotate(1.3deg) skewX(1.8deg) translate3d(0, -6px, 0);
+    filter: brightness(1.22) saturate(1.12);
+  }
+  74% {
+    transform: perspective(1000px) scale(0.975) rotate(-0.6deg) skewX(-0.6deg) translate3d(0, 2px, 0);
+    filter: brightness(1.04) saturate(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) scale(1) rotate(0deg) skewX(0deg) translate3d(0, 0, 0);
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@keyframes animeCardOut {
+  0% {
+    opacity: 1;
+    transform: perspective(1000px) scale(1) rotate(0deg) skewX(0deg);
+  }
+  30% {
+    opacity: 1;
+    transform: perspective(1000px) scale(1.04) rotate(-1deg) skewX(-2deg);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1000px) scale(0.45) rotate(5deg) skewX(10deg) translate3d(0, 28px, 0);
+  }
+}
+
+@keyframes animeSpeedLines {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-18deg);
+  }
+  25% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45) rotate(12deg);
+  }
+}
+
+@keyframes animeShockwave {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.28) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65) rotate(6deg);
+  }
+}
+
+@keyframes animeSlashSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-150%, 0, 0) skewX(-28deg);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(220%, 0, 0) skewX(-28deg);
+  }
+}
+
+.anim-modal-backdrop-in {
+  animation: modalBackdropIn 0.65s ease-out forwards;
+}
+
+.anim-modal-backdrop-out {
+  animation: modalBackdropOut 0.55s ease-in forwards;
+}
+
+.anim-modal-card-in {
+  animation: animeCardIn 1.45s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+}
+
+.anim-modal-card-out {
+  animation: animeCardOut 0.55s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.anim-anime-speedlines {
+  animation: animeSpeedLines 1.5s cubic-bezier(0.22, 0.8, 0.35, 1) forwards;
+}
+
+.anim-anime-shockwave {
+  animation: animeShockwave 1.45s cubic-bezier(0.22, 0.8, 0.35, 1) forwards;
+}
+
+.anim-anime-slash {
+  animation: animeSlashSweep 1.35s 0.45s cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
 }
 
 /* Global motion pause toggle */
